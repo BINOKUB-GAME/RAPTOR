@@ -1,17 +1,21 @@
 #!/bin/sh
 # ==============================================================================
 # SCRIPT      : install.sh
-# RÉVISION    : Rev 1.0 (Autonomous Zero-Clone Deployment One-Liner)
+# RÉVISION    : Rev 1.1 (System & User Interactive Help Deployment)
 # PROJET      : RAP-EDIT / RAPTOR DEFENSE COMPANION
-# INTÉGRATION : Déploiement chirurgical du binaire statique ELF et de sa page de
-#               manuel sans nécessiter le clonage du dépôt git complet.
-#               Détection d'architecture machine, contrôle des privilèges et
-#               validation de l'installation.
-# FONCTIONS   :
+# BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS :
+#   - Ajout de HELP_URL et TARGET_DOC (/usr/local/share/doc/rap-edit en mode
+#     root, ${HOME}/.local/share/doc/rap-edit en mode utilisateur) en cohérence
+#     avec la résolution multi-chemins de rap_edit_ui.c (Rev 4.7).
+#   - Ajout de l'étape [3/3] dans fetch_and_install() avec drapeau curl -fsSL
+#     afin d'interrompre l'installation si un fichier distant est absent.
+#   - Remplacement de echo -e par printf pour une compatibilité POSIX stricte
+#     avec /bin/sh (dash) sous Debian 13.
+# FONCTIONS NUMÉROTÉES :
 #   1. check_architecture (Vérification de la compatibilité matérielle x86_64)
-#   2. check_privileges (Détermination du répertoire cible selon les droits)
-#   3. fetch_and_install (Téléchargement synchrone du binaire et de la man page)
-#   4. verify_installation (Validation de l'intégrité de l'exécutable déployé)
+#   2. check_privileges (Détermination des répertoires bin, man et doc selon les droits)
+#   3. fetch_and_install (Téléchargement synchrone du binaire, du manuel et de l'aide TUI)
+#   4. verify_installation (Validation de l'intégrité des fichiers déployés)
 # ==============================================================================
 
 set -e
@@ -27,12 +31,13 @@ RESET='\033[0m'
 BASE_URL="https://raptor.binokub.com/rap-editor"
 BIN_URL="${BASE_URL}/bin/rap-edit"
 MAN_URL="${BASE_URL}/rap-edit.1"
+HELP_URL="${BASE_URL}/rap_help.txt"
 
 # 1. Vérification de l'architecture matérielle
 check_architecture() {
     ARCH=$(uname -m)
     if [ "$ARCH" != "x86_64" ]; then
-        echo -e "${RED}[!] Erreur : Le binaire statique RAP-EDIT est forgé pour x86_64 (architecture actuelle : ${ARCH}).${RESET}"
+        printf "%b[!] Erreur : Le binaire statique RAP-EDIT est forgé pour x86_64 (architecture actuelle : %s).%b\n" "${RED}" "${ARCH}" "${RESET}"
         exit 1
     fi
 }
@@ -42,40 +47,48 @@ check_privileges() {
     if [ "$(id -u)" -eq 0 ]; then
         TARGET_BIN="/usr/local/bin"
         TARGET_MAN="/usr/local/share/man/man1"
+        TARGET_DOC="/usr/local/share/doc/rap-edit"
     else
         TARGET_BIN="${HOME}/.local/bin"
         TARGET_MAN="${HOME}/.local/share/man/man1"
-        echo -e "${YELLOW}[i] Installation sans droits root : cible vers ${TARGET_BIN}${RESET}"
+        TARGET_DOC="${HOME}/.local/share/doc/rap-edit"
+        printf "%b[i] Installation sans droits root : cible vers %s%b\n" "${YELLOW}" "${TARGET_BIN}" "${RESET}"
     fi
-    mkdir -p "${TARGET_BIN}" "${TARGET_MAN}"
+    mkdir -p "${TARGET_BIN}" "${TARGET_MAN}" "${TARGET_DOC}"
 }
 
 # 3. Rapatriement et pose physique des composants
 fetch_and_install() {
-    echo -e "${CYAN}${BOLD}>>> DÉPLOIEMENT RAP-EDIT (RAPTOR DEFENSE) <<<${RESET}"
-    
-    echo -n "[1/2] Téléchargement du binaire statique ELF 64-bit... "
-    curl -sSL "${BIN_URL}" -o "${TARGET_BIN}/rap-edit"
-    chmod 755 "${TARGET_BIN}/rap-edit"
-    echo -e "${GREEN}[OK]${RESET}"
+    printf "%b%b>>> DÉPLOIEMENT RAP-EDIT (RAPTOR DEFENSE) <<<%b\n" "${CYAN}" "${BOLD}" "${RESET}"
 
-    echo -n "[2/2] Installation de la page de manuel UNIX... "
-    curl -sSL "${MAN_URL}" -o "${TARGET_MAN}/rap-edit.1"
+    printf "[1/3] Téléchargement du binaire statique ELF 64-bit... "
+    curl -fsSL "${BIN_URL}" -o "${TARGET_BIN}/rap-edit"
+    chmod 755 "${TARGET_BIN}/rap-edit"
+    printf "%b[OK]%b\n" "${GREEN}" "${RESET}"
+
+    printf "[2/3] Installation de la page de manuel UNIX... "
+    curl -fsSL "${MAN_URL}" -o "${TARGET_MAN}/rap-edit.1"
     chmod 644 "${TARGET_MAN}/rap-edit.1"
-    echo -e "${GREEN}[OK]${RESET}"
+    printf "%b[OK]%b\n" "${GREEN}" "${RESET}"
+
+    printf "[3/3] Installation du guide d'aide interactif... "
+    curl -fsSL "${HELP_URL}" -o "${TARGET_DOC}/rap_help.txt"
+    chmod 644 "${TARGET_DOC}/rap_help.txt"
+    printf "%b[OK]%b\n" "${GREEN}" "${RESET}"
 }
 
 # 4. Contrôle d'intégrité final
 verify_installation() {
-    if [ -x "${TARGET_BIN}/rap-edit" ]; then
-        echo -e "\n${GREEN}${BOLD}[✓] RAP-EDIT a été installé avec succès :${RESET}"
-        echo -e "    - Exécutable : ${TARGET_BIN}/rap-edit"
-        echo -e "    - Manuel     : ${TARGET_MAN}/rap-edit.1"
-        echo -e "\n${BOLD}Exemples d'utilisation :${RESET}"
-        echo -e "    ${CYAN}rap-edit <fichier1> [fichier2]${RESET}"
-        echo -e "    ${CYAN}man rap-edit${RESET}\n"
+    if [ -x "${TARGET_BIN}/rap-edit" ] && [ -f "${TARGET_DOC}/rap_help.txt" ]; then
+        printf "\n%b%b[✓] RAP-EDIT a été installé avec succès :%b\n" "${GREEN}" "${BOLD}" "${RESET}"
+        printf "    - Exécutable : %s/rap-edit\n" "${TARGET_BIN}"
+        printf "    - Manuel     : %s/rap-edit.1\n" "${TARGET_MAN}"
+        printf "    - Aide TUI   : %s/rap_help.txt\n" "${TARGET_DOC}"
+        printf "\n%bExemples d'utilisation :%b\n" "${BOLD}" "${RESET}"
+        printf "    %brap-edit <fichier1> [fichier2]%b\n" "${CYAN}" "${RESET}"
+        printf "    %bman rap-edit%b\n\n" "${CYAN}" "${RESET}"
     else
-        echo -e "${RED}[!] Échec critique de l'installation.${RESET}"
+        printf "%b[!] Échec critique de l'installation.%b\n" "${RED}" "${RESET}"
         exit 1
     fi
 }
