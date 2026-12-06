@@ -453,22 +453,23 @@ STRUCTURE ET FORMAT
          TYPE | MOTIF | DESCRIPTION
 
      Champs :
-       TYPE         Méthode de filtrage (COMM, PATH, PREFIX, EXACT).
+       TYPE         Catégorie ou méthode de filtrage (JIT, FFI, COMM, PATH).
        MOTIF        Nom de commande (/proc/[PID]/comm), chemin absolu (/proc/[PID]/exe) ou préfixe.
        DESCRIPTION  Commentaire justificatif sur la légitimité de l'allocation mémoire.
 
      Les lignes débutant par '#' et les lignes vides sont ignorées lors du parsing.
 
 EXEMPLES
-     COMM | chrome          | Navigateur Chromium (moteur V8 JIT)
-     COMM | firefox         | Navigateur Mozilla Firefox (moteur SpiderMonkey JIT)
-     COMM | cinnamon        | Bureau Cinnamon Desktop (trampolines libffi)
-     COMM | code            | Éditeur Visual Studio Code (moteur Electron V8)
+     JIT  | chrome          | Navigateur Chromium (moteur V8 JIT)
+     JIT  | firefox         | Navigateur Mozilla Firefox (moteur SpiderMonkey JIT)
+     FFI  | cinnamon        | Bureau Cinnamon Desktop (trampolines libffi)
+     JIT  | code            | Éditeur Visual Studio Code (moteur Electron V8)
      PATH | /usr/bin/python3 | Interpréteur Python système
 
 FICHIERS
      assets/rules/mem_whitelist.conf
-     /usr/local/share/raptor/mem_whitelist.conf
+     /usr/local/share/raptor/assets/rules/mem_whitelist.conf
+     /usr/share/raptor/assets/rules/mem_whitelist.conf
 
 VOIR AUSSI
      rap(1), rap-rx(1), rap-hunt(1)
@@ -510,7 +511,10 @@ EXEMPLES
 FICHIERS
      assets/rules/fw_officiel.conf
      assets/rules/fw_custom.conf
-     /usr/local/share/raptor/fw_officiel.conf
+     /usr/local/share/raptor/assets/rules/fw_officiel.conf
+     /usr/local/share/raptor/assets/rules/fw_custom.conf
+     /usr/share/raptor/assets/rules/fw_officiel.conf
+     /usr/share/raptor/assets/rules/fw_custom.conf
 
 VOIR AUSSI
      rap(1), rap-net(1), rap-netop(1)
