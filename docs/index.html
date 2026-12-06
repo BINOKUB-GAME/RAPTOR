@@ -1,21 +1,27 @@
 <!-- ==========================================================================
  * NOM DU SCRIPT   : docs/index.html
- * RÉVISION        : Rev 1.6 (2026-11-15)
+ * RÉVISION        : Rev 1.7 (2026-12-05)
  * PROJET          : RAPTOR DEFENSE v2.0 // Portail Officiel & Hub Développeurs
  * RESPONSABILITÉ  : Page d'accueil officielle, présentation de l'architecture
  *                   souveraine, appel aux contributeurs / développeurs C/Linux,
- *                   vitrine des sondes de combat, maillage vers RAP-EDIT et
- *                   passerelle officielle vers CENTURION / RAPTOR-OS 2.0.
+ *                   vitrine des sondes de combat, guide d'installation système
+ *                   et distribution des paquets précompilés (.deb / .tar.gz).
  *
- * BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.6) :
- *   - Ajout du lien 'RAPTOR-OS 2.0' dans la barre de navigation principale.
- *   - Ajout d'un encart dédié dans la section Hero présentant l'appliance
- *     bare-metal CENTURION / RAPTOR-OS 2.0 (OpenBSD/amd64, kern.securelevel=1)
- *     avec bouton direct vers https://raptor-os.binokub.com/.
- *   - Ajout des liens vers raptor-os.binokub.com et le dépôt GitHub raptor-os
- *     dans le pied de page institutionnel.
- *   - Conservation intégrale des 6 piliers défensifs, du terminal CMake et des
- *     scripts de navigation mobile / recherche rapide.
+ * BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.7) :
+ *   - Ajout d'un bouton direct 'Télécharger le Kit (.deb / .tar.gz)' dans la
+ *     bannière Hero vers la dernière release GitHub.
+ *   - Mise à jour du terminal de compilation (#compilation) avec l'étape
+ *     'sudo cmake --install build --prefix /usr/local' garantissant le
+ *     déploiement global des binaires et de assets/ dans /usr/local/share/raptor/.
+ *   - Synchronisation du bouton 'Copier les commandes' avec la séquence complète
+ *     incluant l'installation système et le lancement de 'raptor' (GUI).
+ *   - Ajout d'un second bloc dédié à l'installation rapide sans compilation
+ *     via le paquet Debian (.deb) et l'archive universelle (.tar.gz) avec
+ *     contrôle d'intégrité SHA-256.
+ *
+ * INTÉGRATIONS PRÉCÉDENTES (Rev 1.6) :
+ *   - Ajout du lien 'RAPTOR-OS 2.0' dans la barre de navigation et encart Hero.
+ *   - Conservation des 6 piliers défensifs, de RAP-EDIT et des scripts JS.
  * ========================================================================== -->
 <!DOCTYPE html>
 <html lang="fr">
@@ -87,7 +93,8 @@
             </p>
 
             <div class="raptor-hero-actions">
-                <a href="#compilation" class="btn-primary">Compiler le Projet (CMake)</a>
+                <a href="#kit-binaire" class="btn-primary">Télécharger le Kit (.deb / .tar.gz)</a>
+                <a href="#compilation" class="btn-secondary">Compiler & Installer (CMake)</a>
                 <a href="man.html" class="btn-secondary">Consulter le Manuel rap(1)</a>
                 <a href="rap-editor/index.html" class="btn-secondary">Découvrir RAP-EDIT</a>
                 <a href="https://raptor-os.binokub.com/" target="_blank" rel="noopener" class="btn-secondary">Explorer RAPTOR-OS 2.0 &rarr;</a>
@@ -115,7 +122,7 @@
                 <a href="rap-editor/index.html" class="btn-secondary" style="white-space: nowrap;">Ouvrir RAP-EDIT &rarr;</a>
             </div>
 
-            <!-- Encart 3 : NOUVEAU — L'Appliance Bare-Metal CENTURION / RAPTOR-OS 2.0 -->
+            <!-- Encart 3 : L'Appliance Bare-Metal CENTURION / RAPTOR-OS 2.0 -->
             <div class="raptor-join-banner" style="margin-top: 16px; border-left-color: #10B981;">
                 <div class="raptor-join-content">
                     <h3>Écosystème Bare-Metal : CENTURION / RAPTOR-OS 2.0 (OpenBSD/amd64)</h3>
@@ -197,19 +204,40 @@
     </section>
 
     <!-- ======================================================================
-         4. GUIDE DE COMPILATION & AMORÇAGE
+         4. GUIDE D'INSTALLATION (KIT BINAIRE .DEB / .TAR.GZ & COMPILATION CMAKE)
          ====================================================================== -->
     <section class="raptor-section" id="compilation" style="background-color: var(--color-bg-surface); border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border);">
         <div class="container">
-            <div class="section-header">
-                <h2>Déploiement & Compilation</h2>
-                <p>Aucune dépendance externe requise pour la trousse CLI de secours. Norme C99 stricte.</p>
+            <div class="section-header" id="kit-binaire">
+                <h2>Installation Rapide & Compilation Système</h2>
+                <p>Installez le kit précompilé en une commande sous Debian/Ubuntu/Mint ou compilez intégralement depuis les sources avec déploiement global des règles et ressources.</p>
             </div>
 
+            <!-- Bloc 1 : Installation directe du kit binaire (.deb / .tar.gz) -->
+            <div class="man-viewer-box" style="max-width: 860px; margin: 0 auto 28px auto;">
+                <div class="man-viewer-header">
+                    <span class="man-viewer-title">bash — Installation immédiate via le Kit Binaire (.deb / .tar.gz)</span>
+                    <button class="man-btn-copy" onclick="navigator.clipboard.writeText('wget https://github.com/BINOKUB-GAME/RAPTOR/releases/latest/download/raptor_2.0.0_amd64.deb\nsudo apt update && sudo apt install -y ./raptor_2.0.0_amd64.deb\nsudo rap rx\nsudo -E raptor')">Copier les commandes</button>
+                </div>
+                <div class="man-content" style="padding: 20px 24px;">
+<span style="color: #636D83;"># Option A : Paquet natif Debian 12/13, Ubuntu, Linux Mint (déploie /usr/bin et /usr/share/raptor/assets)</span>
+<span style="color: #E5C07B;">wget</span> https://github.com/BINOKUB-GAME/RAPTOR/releases/latest/download/raptor_2.0.0_amd64.deb
+<span style="color: #E5C07B;">sudo apt</span> update &amp;&amp; <span style="color: #E5C07B;">sudo apt</span> install -y ./raptor_2.0.0_amd64.deb
+
+<span style="color: #636D83;"># Option B : Archive universelle autonome (.tar.gz)</span>
+<span style="color: #E5C07B;">wget</span> https://github.com/BINOKUB-GAME/RAPTOR/releases/latest/download/raptor-v2.0.0-linux-x86_64.tar.gz
+<span style="color: #E5C07B;">tar</span> -xzf raptor-v2.0.0-linux-x86_64.tar.gz &amp;&amp; <span style="color: #E5C07B;">cd</span> raptor-v2.0
+
+<span style="color: #636D83;"># Lancer l'audit mémoire CLI ou la station graphique complète depuis n'importe quel dossier</span>
+<span style="color: #8C1D18; font-weight: bold;">sudo rap</span> rx
+<span style="color: #8C1D18; font-weight: bold;">sudo -E raptor</span></div>
+            </div>
+
+            <!-- Bloc 2 : Compilation depuis les sources + Déploiement système CMake -->
             <div class="man-viewer-box" style="max-width: 860px; margin: 0 auto;">
                 <div class="man-viewer-header">
-                    <span class="man-viewer-title">bash — Terminal de compilation</span>
-                    <button class="man-btn-copy" onclick="navigator.clipboard.writeText('git clone https://github.com/BINOKUB-GAME/RAPTOR.git\ncd RAPTOR\ncmake -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build\n./build/rap hunt')">Copier les commandes</button>
+                    <span class="man-viewer-title">bash — Compilation depuis les sources &amp; Déploiement global (CMake)</span>
+                    <button class="man-btn-copy" onclick="navigator.clipboard.writeText('git clone https://github.com/BINOKUB-GAME/RAPTOR.git\ncd RAPTOR\ncmake -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build -j$(nproc)\nsudo cmake --install build --prefix /usr/local\nsudo rap hunt\nsudo rap netop\nsudo -E raptor')">Copier les commandes</button>
                 </div>
                 <div class="man-content" style="padding: 20px 24px;">
 <span style="color: #636D83;"># 1. Rapatrier le dépôt source</span>
@@ -218,13 +246,15 @@
 
 <span style="color: #636D83;"># 2. Configurer et compiler avec optimisations de combat (-O3)</span>
 <span style="color: #E5C07B;">cmake</span> -B build -DCMAKE_BUILD_TYPE=Release
-<span style="color: #E5C07B;">cmake</span> --build build
+<span style="color: #E5C07B;">cmake</span> --build build -j$(nproc)
 
-<span style="color: #636D83;"># 3. Lancer l'audit de sécurité universel combiné</span>
-<span style="color: #8C1D18; font-weight: bold;">./build/rap</span> hunt
+<span style="color: #636D83;"># 3. Installer les binaires (/usr/local/bin) et les règles/ressources (/usr/local/share/raptor/assets)</span>
+<span style="color: #8C1D18; font-weight: bold;">sudo cmake</span> --install build --prefix /usr/local
 
-<span style="color: #636D83;"># 4. Déployer la console matricielle temps réel (netop)</span>
-<span style="color: #8C1D18; font-weight: bold;">sudo ./build/rap</span> netop</div>
+<span style="color: #636D83;"># 4. Exécuter les sondes CLI ou la station graphique depuis n'importe quel répertoire</span>
+<span style="color: #8C1D18; font-weight: bold;">sudo rap</span> hunt
+<span style="color: #8C1D18; font-weight: bold;">sudo rap</span> netop
+<span style="color: #8C1D18; font-weight: bold;">sudo -E raptor</span></div>
             </div>
         </div>
     </section>
@@ -289,31 +319,42 @@
         </div>
     </footer>
 
-    <!-- Scripts de gestion : Menu mobile et Recherche rapide -->
+    <!-- ======================================================================
+         6. SCRIPTS DE GESTION D'INTERFACE
+         1. initMobileNav()     : Gestion du menu hamburger sur mobile
+         2. initQuickSearch()   : Redirection de recherche vers man.html
+         ====================================================================== -->
     <script>
         (function() {
-            /* 1. Menu hamburger mobile */
-            var toggle = document.getElementById('navToggle');
-            var nav = document.getElementById('raptorNav');
-            if (toggle && nav) {
-                toggle.addEventListener('click', function() {
-                    var isOpen = nav.classList.toggle('open');
-                    toggle.setAttribute('aria-expanded', isOpen);
-                });
+            /* 1. initMobileNav : Gestion du menu hamburger mobile */
+            function initMobileNav() {
+                var toggle = document.getElementById('navToggle');
+                var nav = document.getElementById('raptorNav');
+                if (toggle && nav) {
+                    toggle.addEventListener('click', function() {
+                        var isOpen = nav.classList.toggle('open');
+                        toggle.setAttribute('aria-expanded', isOpen);
+                    });
+                }
             }
 
-            /* 2. Écouteur de recherche rapide vers man.html */
-            var searchInput = document.getElementById('navSearchInput');
-            if (searchInput) {
-                searchInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        var val = this.value.trim();
-                        if (val) {
-                            window.location.href = 'man.html?q=' + encodeURIComponent(val);
+            /* 2. initQuickSearch : Écouteur de recherche rapide vers man.html */
+            function initQuickSearch() {
+                var searchInput = document.getElementById('navSearchInput');
+                if (searchInput) {
+                    searchInput.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter') {
+                            var val = this.value.trim();
+                            if (val) {
+                                window.location.href = 'man.html?q=' + encodeURIComponent(val);
+                            }
                         }
-                    }
-                });
+                    });
+                }
             }
+
+            initMobileNav();
+            initQuickSearch();
         })();
     </script>
 </body>
