@@ -1,14 +1,20 @@
 /**
  * ============================================================================
  * NOM DU SCRIPT   : src/ui/ui_resources.c
- * RÉVISION        : Rev 1.2
+ * RÉVISION        : Rev 1.3
  * PROJET          : RAPTOR v2.0 (Système d'Audit Défensif & Traque Mémoire)
  * RESPONSABILITÉ  : Gestionnaire de ressources graphiques et utilitaires visuels.
  *                   Instancie les variables globales d'interface, orchestre le
  *                   chargement et déchargement de la typographie TrueType avec
  *                   support étendu Latin-1, symboles et glyphes mathématiques (sigma).
  *
- * NOUVELLES INTÉGRATIONS (Rev 1.2) :
+ * NOUVELLES INTÉGRATIONS (Rev 1.3) :
+ *   - Résolution globale des polices (assets/fonts/font.ttf) et des icônes
+ *     (assets/icons/*.png) via RAPTOR_SHARE_DIR (/usr/local/share/raptor/assets/)
+ *     en repli des chemins relatifs locaux pour garantir l'affichage complet de
+ *     l'interface graphique quel que soit le répertoire d'exécution.
+ *
+ * INTÉGRATIONS PRÉCÉDENTES (Rev 1.2) :
  *   - Ajout explicite du point de code Unicode 0x03C3 (lettre grecque sigma)
  *     dans la table codepoints de LoadFontEx pour éviter le rendu de '?' dans l'UI.
  *   - Ajout du point de code 0x2714 (coche de validation).
@@ -156,6 +162,10 @@ void ui_resources_load(void) {
         const char* font_candidates[] = {
             "assets/fonts/font.ttf",
             "../assets/fonts/font.ttf",
+#ifdef RAPTOR_SHARE_DIR
+            RAPTOR_SHARE_DIR "/assets/fonts/font.ttf",
+#endif
+            "/usr/local/share/raptor/assets/fonts/font.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
             NULL
@@ -177,32 +187,85 @@ void ui_resources_load(void) {
         return;
     }
 
-    const char* p_dash = "assets/icons/icon_dashboard.png";
-    const char* p_proc = "assets/icons/icon_processes.png";
-    const char* p_net  = "assets/icons/icon_network.png";
-    const char* p_diff = "assets/icons/icon_diff.png";
-    const char* p_ai   = "assets/icons/icon_ai.png";
+    const char* dash_candidates[] = {
+        "assets/icons/icon_dashboard.png",
+        "../assets/icons/icon_dashboard.png",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/icons/icon_dashboard.png",
+#endif
+        "/usr/local/share/raptor/assets/icons/icon_dashboard.png",
+        NULL
+    };
+    for (int i = 0; dash_candidates[i] != NULL; ++i) {
+        if (FileExists(dash_candidates[i])) {
+            g_icon_dashboard = LoadTexture(dash_candidates[i]);
+            break;
+        }
+    }
 
-    const char* alt_dash = "../assets/icons/icon_dashboard.png";
-    const char* alt_proc = "../assets/icons/icon_processes.png";
-    const char* alt_net  = "../assets/icons/icon_network.png";
-    const char* alt_diff = "../assets/icons/icon_diff.png";
-    const char* alt_ai   = "../assets/icons/icon_ai.png";
+    const char* proc_candidates[] = {
+        "assets/icons/icon_processes.png",
+        "../assets/icons/icon_processes.png",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/icons/icon_processes.png",
+#endif
+        "/usr/local/share/raptor/assets/icons/icon_processes.png",
+        NULL
+    };
+    for (int i = 0; proc_candidates[i] != NULL; ++i) {
+        if (FileExists(proc_candidates[i])) {
+            g_icon_processes = LoadTexture(proc_candidates[i]);
+            break;
+        }
+    }
 
-    if (FileExists(p_dash)) g_icon_dashboard = LoadTexture(p_dash);
-    else if (FileExists(alt_dash)) g_icon_dashboard = LoadTexture(alt_dash);
+    const char* net_candidates[] = {
+        "assets/icons/icon_network.png",
+        "../assets/icons/icon_network.png",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/icons/icon_network.png",
+#endif
+        "/usr/local/share/raptor/assets/icons/icon_network.png",
+        NULL
+    };
+    for (int i = 0; net_candidates[i] != NULL; ++i) {
+        if (FileExists(net_candidates[i])) {
+            g_icon_network = LoadTexture(net_candidates[i]);
+            break;
+        }
+    }
 
-    if (FileExists(p_proc)) g_icon_processes = LoadTexture(p_proc);
-    else if (FileExists(alt_proc)) g_icon_processes = LoadTexture(alt_proc);
+    const char* diff_candidates[] = {
+        "assets/icons/icon_diff.png",
+        "../assets/icons/icon_diff.png",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/icons/icon_diff.png",
+#endif
+        "/usr/local/share/raptor/assets/icons/icon_diff.png",
+        NULL
+    };
+    for (int i = 0; diff_candidates[i] != NULL; ++i) {
+        if (FileExists(diff_candidates[i])) {
+            g_icon_diff = LoadTexture(diff_candidates[i]);
+            break;
+        }
+    }
 
-    if (FileExists(p_net)) g_icon_network = LoadTexture(p_net);
-    else if (FileExists(alt_net)) g_icon_network = LoadTexture(alt_net);
-
-    if (FileExists(p_diff)) g_icon_diff = LoadTexture(p_diff);
-    else if (FileExists(alt_diff)) g_icon_diff = LoadTexture(alt_diff);
-
-    if (FileExists(p_ai)) g_icon_ai = LoadTexture(p_ai);
-    else if (FileExists(alt_ai)) g_icon_ai = LoadTexture(alt_ai);
+    const char* ai_candidates[] = {
+        "assets/icons/icon_ai.png",
+        "../assets/icons/icon_ai.png",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/icons/icon_ai.png",
+#endif
+        "/usr/local/share/raptor/assets/icons/icon_ai.png",
+        NULL
+    };
+    for (int i = 0; ai_candidates[i] != NULL; ++i) {
+        if (FileExists(ai_candidates[i])) {
+            g_icon_ai = LoadTexture(ai_candidates[i]);
+            break;
+        }
+    }
 
     g_ui_icons_loaded = true;
 }

@@ -1,10 +1,11 @@
 /* ==============================================================================
  * NOM DU SCRIPT : src/plugins/plugin_asn_intel.c
- * NUMÉRO DE RÉVISION : Rev 1.1
+ * NUMÉRO DE RÉVISION : Rev 1.2
  * BLOC DESCRIPTIF DES INTÉGRATIONS :
  *   - Implémentation du greffon autonome RAPTOR NET-INTEL / ASN (Section 12).
  *   - Chargement dynamique et à chaud depuis assets/rules/table_static.conf.
- *   - Résolution dynamique de chemin d'accès (dépôt Git racine vs dossier build).
+ *   - Résolution globale de chemin d'accès (dépôt local, build et RAPTOR_SHARE_DIR
+ *     vers /usr/local/share/raptor/assets/rules/table_static.conf).
  *   - Calcul de correspondance de masques CIDR en 0 ms.
  *   - Traque BGP de secours par requête DNS TXT pour les réseaux tiers.
  *   - Cache dynamique thread-safe avec exclusion mutuelle (pthread_mutex).
@@ -60,6 +61,14 @@ static const char* asn_intel_get_conf_path(void) {
     }
     if (access("../assets/rules/table_static.conf", F_OK) == 0) {
         return "../assets/rules/table_static.conf";
+    }
+#ifdef RAPTOR_SHARE_DIR
+    if (access(RAPTOR_SHARE_DIR "/assets/rules/table_static.conf", F_OK) == 0) {
+        return RAPTOR_SHARE_DIR "/assets/rules/table_static.conf";
+    }
+#endif
+    if (access("/usr/local/share/raptor/assets/rules/table_static.conf", F_OK) == 0) {
+        return "/usr/local/share/raptor/assets/rules/table_static.conf";
     }
     return RAPTOR_FILE_TABLE_STATIC;
 }

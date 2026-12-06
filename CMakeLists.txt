@@ -1,6 +1,6 @@
 # ==============================================================================
 # NOM DU SCRIPT   : CMakeLists.txt
-# RÉVISION        : Rev 1.14 (2026-10-26)
+# RÉVISION        : Rev 1.15 (2026-12-05)
 # PROJET          : RAPTOR v2.0 (Système d'Audit Défensif & Traque Mémoire)
 # RESPONSABILITÉ  : Configuration générale du système de construction CMake.
 #                   - Cible C99 avec extensions GNU (Linux/POSIX) et standard Windows.
@@ -9,11 +9,16 @@
 #                   - Assemblage de l'exécutable unifié 'raptor' (GUI).
 #                   - Assemblage du binaire d'urgence 'rap' (CLI) et 'rapless'.
 #                   - Intégration modulaire des greffons de remédiation réseau.
+#                   - Déploiement système complet des binaires et des ressources
+#                     (assets/rules, fonts, icons, logo) dans le préfixe cible.
 #
-# BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.14) :
-#   - Ajout de src/cli/netop_cmd_sort.c dans la liste RAP_CLI_SOURCES.
-#   - Résolution des références indéfinies vers netop_cmd_sort_*.
-#   - Consolidation de l'arsenal complet des commandes TUI (k, b, s, f, i).
+# BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.15) :
+#   - Inclusion de GNUInstallDirs pour normaliser les chemins système.
+#   - Exposition de la macro RAPTOR_SHARE_DIR ("${CMAKE_INSTALL_FULL_DATADIR}/raptor")
+#     aux cibles raptor, rap et rapless pour la résolution globale des ressources.
+#   - Ajout de la directive install(DIRECTORY assets ...) dans la section 8.4 afin
+#     de garantir le déploiement automatique de mem_whitelist.conf, fw_officiel.conf,
+#     fw_custom.conf, table_static.conf, des polices et des icônes pour tout utilisateur.
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.16...3.30)
@@ -34,6 +39,8 @@ endif()
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
+
+include(GNUInstallDirs)
 
 # ------------------------------------------------------------------------------
 # 2. RÉPERTOIRES D'INCLUSION GLOBAUX
@@ -153,7 +160,14 @@ target_include_directories(raptor PRIVATE
 )
 
 if(UNIX)
-    target_compile_definitions(raptor PRIVATE _GNU_SOURCE=1)
+    target_compile_definitions(raptor PRIVATE
+        _GNU_SOURCE=1
+        RAPTOR_SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/raptor"
+    )
+else()
+    target_compile_definitions(raptor PRIVATE
+        RAPTOR_SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/raptor"
+    )
 endif()
 
 if(MSVC)
@@ -194,7 +208,10 @@ if(UNIX)
     target_include_directories(rapless PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/cli
     )
-    target_compile_definitions(rapless PRIVATE _GNU_SOURCE=1)
+    target_compile_definitions(rapless PRIVATE
+        _GNU_SOURCE=1
+        RAPTOR_SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/raptor"
+    )
     target_compile_options(rapless PRIVATE -Wall -Wextra -Wformat=2)
 
     # 8.2. Génération automatique de la documentation unique (SSOT)
@@ -254,7 +271,10 @@ if(UNIX)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
         ${CMAKE_CURRENT_SOURCE_DIR}/src/core
     )
-    target_compile_definitions(rap PRIVATE _GNU_SOURCE=1)
+    target_compile_definitions(rap PRIVATE
+        _GNU_SOURCE=1
+        RAPTOR_SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/raptor"
+    )
     target_compile_options(rap PRIVATE -Wall -Wextra -Wformat=2)
 
     target_link_libraries(rap PRIVATE
@@ -264,9 +284,15 @@ if(UNIX)
         rt
     )
 
-    # 8.4. Règles d'installation standardisées (/usr/local/bin)
+    # 8.4. Règles d'installation standardisées (/usr/local/bin et /usr/local/share/raptor)
     install(TARGETS raptor rap rapless
-        RUNTIME DESTINATION bin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
         OPTIONAL
+    )
+
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/assets
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/raptor
+        FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ
+        DIRECTORY_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
     )
 endif()

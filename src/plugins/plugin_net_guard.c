@@ -1,13 +1,14 @@
 /* ==============================================================================
  * NOM DU SCRIPT : plugin_net_guard.c
- * NUMÉRO DE RÉVISION : Rev 2.7
+ * NUMÉRO DE RÉVISION : Rev 2.8
  * BLOC DESCRIPTIF DES INTÉGRATIONS :
  *   - Implémentation du greffon défensif autonome RAPTOR NET-GUARD.
  *   - Analyse passive et temps réel des connexions actives (IPv4 / TCP / UDP).
  *   - Moteur lexical de détection de combosquatting et usurpation de marques.
  *   - Filtrage binaire d'adresses IP avec masques CIDR et gestion de ports.
  *   - Parsing tolérant et assainissement automatique des registres .conf.
- *   - Résolution dynamique de chemin d'accès (dépôt Git racine vs dossier build).
+ *   - Résolution globale de chemin d'accès (dépôt Git racine, dossier build et
+ *     RAPTOR_SHARE_DIR vers /usr/local/share/raptor/assets/rules/).
  *   - Comparateur différentiel binaire (Diff) anti-cache avec GitHub.
  *   - Module de résolution DNS inverse asynchrone multithread (pthread) avec cache.
  *   - Raccordement au greffon Section 12 (plugin_asn_intel) pour combler les PTR absents.
@@ -87,6 +88,14 @@ static const char* net_guard_get_official_path(void) {
     if (access("../assets/rules/fw_officiel.conf", F_OK) == 0) {
         return "../assets/rules/fw_officiel.conf";
     }
+#ifdef RAPTOR_SHARE_DIR
+    if (access(RAPTOR_SHARE_DIR "/assets/rules/fw_officiel.conf", F_OK) == 0) {
+        return RAPTOR_SHARE_DIR "/assets/rules/fw_officiel.conf";
+    }
+#endif
+    if (access("/usr/local/share/raptor/assets/rules/fw_officiel.conf", F_OK) == 0) {
+        return "/usr/local/share/raptor/assets/rules/fw_officiel.conf";
+    }
     return RAPTOR_FILE_RULES_OFFICIAL;
 }
 
@@ -96,6 +105,14 @@ static const char* net_guard_get_custom_path(void) {
     }
     if (access("../assets/rules/fw_custom.conf", F_OK) == 0) {
         return "../assets/rules/fw_custom.conf";
+    }
+#ifdef RAPTOR_SHARE_DIR
+    if (access(RAPTOR_SHARE_DIR "/assets/rules/fw_custom.conf", F_OK) == 0) {
+        return RAPTOR_SHARE_DIR "/assets/rules/fw_custom.conf";
+    }
+#endif
+    if (access("/usr/local/share/raptor/assets/rules/fw_custom.conf", F_OK) == 0) {
+        return "/usr/local/share/raptor/assets/rules/fw_custom.conf";
     }
     return RAPTOR_FILE_RULES_CUSTOM;
 }

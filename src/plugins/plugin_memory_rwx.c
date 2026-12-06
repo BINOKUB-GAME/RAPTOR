@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * NOM DU SCRIPT   : src/plugins/plugin_memory_rwx.c
- * RÉVISION        : Rev 1.14
+ * RÉVISION        : Rev 1.15
  * PROJET          : RAPTOR v2.0 (Système d'Audit Défensif & Traque Mémoire)
  * RESPONSABILITÉ  : Greffon d'audit mémoire et processus sous Linux (/proc).
  *                   Inspecte les cartographies mémoire des processus (/proc/[PID]/maps)
@@ -9,7 +9,11 @@
  *                   la légitimité des moteurs JIT et des chemins de confiance,
  *                   et achemine les menaces confirmées vers le moteur réflexe.
  *
- * NOUVELLES INTÉGRATIONS (Rev 1.14) :
+ * NOUVELLES INTÉGRATIONS (Rev 1.15) :
+ *   - Liaison de mem_stealth_is_whitelisted() dans proc_mem_scan_maps_rwx()
+ *     pour honorer mem_whitelist.conf sur les segments JIT rwxp officiels.
+ *
+ * INTÉGRATIONS PRÉCÉDENTES (Rev 1.14) :
  *   - Intégration de rap_reflex_dispatch sur les menaces mémoires et binaires :
  *       * Plages RWX hostiles non-JIT -> TRIGGER_MEMORY_MUTATION
  *       * Binaires supprimés en exécution (deleted) non officiels -> TRIGGER_BINARY_SEVERED
@@ -426,7 +430,7 @@ static bool proc_mem_run_audit(RaptorReportContext* ctx) {
         bool is_whitelisted = mem_stealth_is_whitelisted(comm, exe);
         bool trusted = proc_mem_is_trusted_path(exe);
         bool jit = proc_mem_is_legit_jit(comm, exe);
-        bool is_rwx_threat = proc_mem_scan_maps_rwx(pid, jit, trusted);
+        bool is_rwx_threat = proc_mem_scan_maps_rwx(pid, jit || is_whitelisted, trusted);
 
         /* 5.3.2. Analyse Contextuelle des Binaires Supprimés (deleted) */
         bool is_deleted = false;

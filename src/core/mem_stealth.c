@@ -1,16 +1,17 @@
 /**
  * ============================================================================
  * NOM DU SCRIPT   : src/core/mem_stealth.c
- * RÉVISION        : Rev 1.8
+ * RÉVISION        : Rev 1.9
  * PROJET          : RAPTOR v2.0 (Système d'Audit Défensif & Traque Mémoire)
  * RESPONSABILITÉ  : Sonde d'inspection forensique mémoire et traque de mutations.
  *                   Repère l'exécution sans ancrage binaire (mémoire anonyme R-X)
  *                   consécutive à une bascule mprotect() clandestine, injecte
  *                   l'anomalie dans le registre différentiel et arme la riposte réflexe.
  *
- * NOUVELLES INTÉGRATIONS (Rev 1.8) :
- *   - Intégration de rap_reflex_dispatch(pid, TRIGGER_MEMORY_MUTATION) dès
- *     l'identification formelle d'une plage mémoire Inode 0 R-X clandestine.
+ * NOUVELLES INTÉGRATIONS (Rev 1.9) :
+ *   - Résolution globale de mem_whitelist.conf via RAPTOR_SHARE_DIR
+ *     (/usr/local/share/raptor/assets/rules/mem_whitelist.conf) en repli des
+ *     chemins relatifs locaux afin de garantir la portabilité post-installation.
  *   - Conservation du modèle 0-heap sans allocation dynamique.
  *   - Maintien strict des 4 fonctions numérotées (80 à 83).
  *
@@ -48,14 +49,20 @@ static int s_stealth_history_count = 0;
 bool mem_stealth_whitelist_load(const char* filepath) {
     s_whitelist_count = 0;
 
-    const char* paths_to_try[3] = {
+    const char* paths_to_try[] = {
         filepath,
         "assets/rules/mem_whitelist.conf",
-        "../assets/rules/mem_whitelist.conf"
+        "../assets/rules/mem_whitelist.conf",
+#ifdef RAPTOR_SHARE_DIR
+        RAPTOR_SHARE_DIR "/assets/rules/mem_whitelist.conf",
+#endif
+        "/usr/local/share/raptor/assets/rules/mem_whitelist.conf",
+        "/etc/raptor/rules/mem_whitelist.conf"
     };
 
+    size_t num_paths = sizeof(paths_to_try) / sizeof(paths_to_try[0]);
     FILE* fp = NULL;
-    for (int p = 0; p < 3; ++p) {
+    for (size_t p = 0; p < num_paths; ++p) {
         if (paths_to_try[p]) {
             fp = fopen(paths_to_try[p], "r");
             if (fp) {
@@ -136,7 +143,7 @@ bool mem_stealth_whitelist_load(const char* filepath) {
 /* ------------------------------------------------------------------------- */
 bool mem_stealth_is_whitelisted(const char* comm, const char* exe) {
     if (!s_whitelist_loaded) {
-        mem_stealth_whitelist_load("assets/rules/mem_whitelist.conf");
+        mem_stealth_whitelist_load(NULL);
     }
 
     if (s_whitelist_count == 0 || (!comm && !exe)) {

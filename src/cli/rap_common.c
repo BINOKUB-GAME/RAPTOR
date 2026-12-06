@@ -1,18 +1,17 @@
 /* ============================================================================
  * NOM DU SCRIPT   : src/cli/rap_common.c
- * RÉVISION        : Rev 1.3
+ * RÉVISION        : Rev 1.4
  * PROJET          : RAPTOR DEFENSE v2.0 (Mode CLI & Outils de Secours)
  * RESPONSABILITÉ  : Fonctions d'assistance transversales pour le binaire 'rap'.
  *                   Centralise le formatage de sortie, les gardes-fous PID,
  *                   le filtrage mémoire de liste blanche et l'évaluation
  *                   souveraine Net-Guard des sockets IP (Section 11).
  *
- * NOUVELLES INTÉGRATIONS (Rev 1.3) :
- *   - Implémentation de la fonction 108 (rap_net_eval_ip).
- *   - Moteur d'évaluation CIDR autonome (RFC 1918 et masques arbitraires /8 à /32).
- *   - Chargement passif sans tas (0 heap) des règles IP de fw_officiel.conf
- *     et fw_custom.conf.
- *   - Qualification des flux (APPROUVÉ, EXTERNE/STANDARD, SUSPECT, HOSTILE).
+ * NOUVELLES INTÉGRATIONS (Rev 1.4) :
+ *   - Résolution globale des fichiers mem_whitelist.conf, fw_officiel.conf
+ *     et fw_custom.conf via RAPTOR_SHARE_DIR (/usr/local/share/raptor/assets/rules/)
+ *     pour garantir la portabilité de 'rap' quel que soit le répertoire courant.
+ *   - Maintien du modèle 0-heap et des 4 fonctions numérotées (98, 99, 107, 108).
  *
  * SECTION DU CAHIER DES CHARGES : SECTION 16 (Fonctions 98, 99, 107 et 108)
  *
@@ -130,6 +129,10 @@ int rap_is_mem_whitelisted(const char *comm)
         const char *paths[] = {
             "assets/rules/mem_whitelist.conf",
             "../assets/rules/mem_whitelist.conf",
+#ifdef RAPTOR_SHARE_DIR
+            RAPTOR_SHARE_DIR "/assets/rules/mem_whitelist.conf",
+#endif
+            "/usr/local/share/raptor/assets/rules/mem_whitelist.conf",
             "/etc/raptor/rules/mem_whitelist.conf",
             NULL
         };
@@ -288,6 +291,10 @@ int rap_net_eval_ip(uint32_t ip, uint16_t port, char *out_desc, size_t desc_size
         const char *official_paths[] = {
             "assets/rules/fw_officiel.conf",
             "../assets/rules/fw_officiel.conf",
+#ifdef RAPTOR_SHARE_DIR
+            RAPTOR_SHARE_DIR "/assets/rules/fw_officiel.conf",
+#endif
+            "/usr/local/share/raptor/assets/rules/fw_officiel.conf",
             "/etc/raptor/rules/fw_officiel.conf",
             NULL
         };
@@ -301,6 +308,10 @@ int rap_net_eval_ip(uint32_t ip, uint16_t port, char *out_desc, size_t desc_size
         const char *custom_paths[] = {
             "assets/rules/fw_custom.conf",
             "../assets/rules/fw_custom.conf",
+#ifdef RAPTOR_SHARE_DIR
+            RAPTOR_SHARE_DIR "/assets/rules/fw_custom.conf",
+#endif
+            "/usr/local/share/raptor/assets/rules/fw_custom.conf",
             "/etc/raptor/rules/fw_custom.conf",
             NULL
         };
