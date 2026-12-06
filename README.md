@@ -11,7 +11,7 @@
 **RAPTOR** est une suite défensive d'urgence et d'investigation mémoire conçue pour opérer sur les systèmes d'exploitation sous contraintes opérationnelles extrêmes. Développé en **C99 strict**, RAPTOR assure le rôle de disjoncteur différentiel logiciel lorsque la machine subit une saturation mémoire (OOM), une attaque par rançongiciel ou une corruption avancée de l'espace utilisateur.
 
 Le projet propose une **double architecture complémentaire** :
-1. **La Suite Tactique CLI (`rap`) :** Des utilitaires d'intervention ultra-légers fonctionnant sur un modèle **0-heap** (aucune allocation dynamique `malloc`/`calloc`, buffers bornés sur pile ou `.rodata`, empreinte résidente inférieure à 2 Mo, immunité OOM `oom_score_adj = -1000`).
+1. **La Suite Tactique CLI (`rap` & `rapless`) :** Des utilitaires d'intervention ultra-légers fonctionnant sur un modèle **0-heap** (aucune allocation dynamique `malloc`/`calloc`, buffers bornés sur pile ou `.rodata`, empreinte résidente inférieure à 2 Mo, immunité OOM `oom_score_adj = -1000`).
 2. **La Station de Surveillance Visuelle (`raptor`) :** Une interface graphique de supervision complète en **Raylib 5.0** avec cartographie des flux réseau, registre forensique temporel différentiel (LIFO) et alertes asynchrones.
 
 ---
@@ -36,9 +36,9 @@ Le projet propose une **double architecture complémentaire** :
 * **Décapitation Immédiate :** Abattage en moins de 40 microsecondes du processus malveillant tentant de toucher aux répertoires protégés ou aux fichiers leurres (*canary tokens*).
 
 ### 3. Traque Mémoire & Mutations Anonymes Inode 0 (`rap rx` & Section 13)
-* **Contournement de `mprotect` :** Neutralisation des tactiques d'évasion consistant à allouer de la mémoire en lecture/écriture (`rw-`) puis à la commuter dynamiquement en exécution (`r-x`).
-* **Forensique Inode 0 :** Détection chirurgicale des segments mémoires exécutables (`r-xp`) orphelins de fichier disque (charge virale injectée directement en RAM), en isolant les vecteurs système (`[vdso]`, `[vsyscall]`).
-* **Registre d'Exclusion (`mem_whitelist.conf`) :** Filtrage externalisé des faux positifs légitimes (moteurs JIT V8, SpiderMonkey, trampolines `libffi`) sans aucune chaîne codée en dur.
+* **Contournement de `mprotect` :** Neutralisation des tactiques d'évasion consistant à allouer de la mémoire en lecture/écriture (`rw-`) puis à la commuter dynamiquement en exécution (`r-x` / `rwx`).
+* **Forensique Inode 0 :** Détection chirurgicale des segments mémoires exécutables (`r-xp` et `rwxp`) orphelins de fichier disque (charge virale injectée directement en RAM), en isolant les vecteurs système (`[vdso]`, `[vsyscall]`).
+* **Registre d'Exclusion (`mem_whitelist.conf`) :** Filtrage externalisé et unifié (CLI et interface graphique) des faux positifs légitimes (compilateurs JIT V8, SpiderMonkey, PCRE2, trampolines `libffi`) sans aucune chaîne codée en dur.
 
 ### 4. Détection des Rootkits Userland & Détournements (`rap preload` & Section 14)
 * **Audit Global :** Contrôle passif direct de `/etc/ld.so.preload` pour neutraliser les injections affectant la globalité de l'espace utilisateur.
@@ -64,7 +64,8 @@ RAPTOR/
 ├── assets/
 │   ├── fonts/                   # Polices typographiques vectorielles
 │   ├── icons/                   # Ressources graphiques de la console
-│   └── rules/                   # Registres défensifs s
+│   ├── logo/                    # Emblème et identité visuelle RAPTOR
+│   └── rules/                   # Registres défensifs déployés dans /usr/local/share/raptor/
 │       ├── fw_officiel.conf     # Règles de filtrage réseau officielles
 │       ├── fw_custom.conf       # Règles locales définies par l'opérateur
 │       ├── mem_whitelist.conf   # Whitelist des moteurs JIT et libffi
@@ -77,136 +78,156 @@ RAPTOR/
 │       └── raptor_asn_intel.h   # Moteur de résolution ASN/CIDR
 ├── src/
 │   ├── cli/                     # Outils d'intervention 0-Heap (<2 Mo RAM)
-│   │   ├── rap_netop.c          # Console interactive /proc/net/tcp & riposte
-│   │   ├── rap_sentry.c         # Sentinelle synchrone fanotify
-│   │   ├── rap_rx.c             # Scanner chirurgical Inode 0
+│   │   ├── cmd_netop.c          # Console interactive /proc/net/tcp & riposte
+│   │   ├── cmd_sentry.c         # Sentinelle synchrone fanotify
+│   │   ├── cmd_rx.c             # Scanner chirurgical Inode 0
 │   │   └── rapless.c            # Pager de secours sans allocation
 │   ├── core/                    # Moteurs forensiques et interception
-│   │   ├── mem_stealth.c        # Analyse des cartographies maps
+│   │   ├── mem_stealth.c        # Analyse des cartographies maps & whitelist
 │   │   ├── preload_hunter.c     # Inspection des chargeurs dynamiques
-│   │   └── diff_engine.c        # Moteur différentiel temporel
-│   ├── plugins/                 # Greffons d'audit système
+│   │   └── raptor_differential.c # Moteur différentiel temporel
+│   ├── plugins/                 # Greffons d'audit système (RWX, Net-Guard, ASN)
 │   ├── ui/                      # Station graphique Raylib 5.0
 │   │   ├── modals/              # Boîtes d'action et guide interactif
-│   │   └── views/               # Vues spécialisées (Processus, Réseau, Diff)
+│   │   └── views/               # Vues spécialisées (Processus, Réseau, Diff, IA)
 │   └── main.c                   # Point d'entrée de la station graphique
 ├── tools/
+│   ├── gen_man.py               # Générateur SSOT de la documentation intégrée
 │   ├── test_stealth.c           # Banc d'essai inoffensif d'injection mprotect
 │   └── test_preload.c           # Banc d'essai inoffensif de hook LD_PRELOAD
-└── CMakeLists.txt               # Recette de construction CMake
-
-🛠️ Compilation & Déploiement
-Prérequis Système
-Compilateur : GCC ou Clang (support C99 et POSIX requis).
-
-Système de construction : CMake 3.16 ou supérieur.
-
-Bibliothèques : pthread, libm, libdl, curl.
-
-Pour la station graphique (optionnel) : Bibliothèques de développement X11 et OpenGL.
-
-Sur Debian / Ubuntu / Linux Mint :
-
-sudo apt-get update
-sudo apt-get install -y build-essential cmake libx11-dev libxcursor-dev \
-    libxrandr-dev libxinerama-dev libxi-dev libgl1-mesa-dev curl libnotify-bin
-
-Sur Fedora / RHEL / AlmaLinux :
-
-sudo dnf install -y gcc cmake make libX11-devel libXcursor-devel \
-    libXrandr-devel libXinerama-devel libXi-devel mesa-libGL-devel curl libnotify
-
-
-Construction des Binaires
-
-# 1. Cloner le dépôt
-git clone [https://github.com/BINOKUB-GAME/RAPTOR.git](https://github.com/BINOKUB-GAME/RAPTOR.git)
-cd RAPTOR
-
-# 2. Préparer l'environnement de compilation
-mkdir -p build && cd build
-
-# 3. Configurer et compiler l'ensemble des modules
-cmake -DCMAKE_BUILD_TYPE=Release ..
-make -j$(nproc)
-
-Guide d'Utilisation Rapide (CLI rap)
-Les binaires CLI compilés sont directement utilisables sur un terminal physique ou via une session SSH de secours :
-
-# Lancer la console tactique réseau plein écran (détection reverse shells & signatures)
-sudo ./bin/rap netop
-
-# Activer la sentinelle anti-ransomware sur un répertoire sensible
-sudo ./bin/rap sentry /var/www/html /home
-
-# Scanner la mémoire vive pour traquer les injections anonymes (Inode 0)
-sudo ./bin/rap rx
-
-# Lancer la station graphique complète (si serveur X11 actif)
-./bin/raptor
-
-Bancs d'Essai Forensiques
-Deux utilitaires inoffensifs permettent de valider la réactivité de RAPTOR sans altérer la stabilité de la machine hôte :
-
-# Compiler les bancs de simulation
-gcc -Wall -O2 ../tools/test_stealth.c -o tools/test_stealth
-gcc -Wall -O2 ../tools/test_preload.c -o tools/test_preload
-
-# Test 1 : Validation de l'interception de mutation de page (mprotect rw- -> r-x)
-./tools/test_stealth
-
-# Test 2 : Validation de l'interception de détournement de bibliothèque
-LD_PRELOAD=/lib/x86_64-linux-gnu/libm.so.6 ./tools/test_preload
-
-Feuille de Route : Portage FreeBSD (UNIX Portability)
-Le portage de RAPTOR vers les architectures FreeBSD (ciblant les plateformes sécurisées OPNsense, pfSense et serveurs TrueNAS) est en cours de modélisation :
-
-Inspection des Processus : Remplacement de /proc par l'API binaire native sysctl(3) (KERN_PROC_PROC, KERN_PROC_VMMAP, KERN_PROC_FILEDESC).
-
-Interception des I/O : Évaluation des notifications de descripteurs via kqueue(2) / EVFILT_VNODE et des mécanismes d'audit de sécurité BSM.
-
-Remédiation Réseau : Raccordement direct à l'interface ioctl /dev/pf de Packet Filter (PF) pour alimenter atomiquement des tables d'adresses bannies (table <raptor_drop> persist).
-
-Rejoignez les discussions d'ingénierie ouvertes sur notre Forum GitHub Discussions pour suivre ou contribuer à ce chantier.
-
-💬 Communauté & Support
-Rapports de compatibilité distributions : Formulaire 1-Clic
-
-Hub d'ingénierie & RFC : GitHub Discussions
-
-Subreddit officiel : r/RaptorSecurity
-
-
-### 📦 Téléchargements Directs (Prêts à l'emploi)
-
-| Format | Architecture | Lien de téléchargement direct |
-| :--- | :--- | :--- |
-| **Paquet Debian / Ubuntu / Mint (`.deb`)** | `x86_64` (amd64) | [Télécharger le .deb]
-(https://github.com/BINOKUB-GAME/RAPTOR/releases/download/v2.0/raptor-v2.0.0-Linux-x86_64.deb) |
-| **Archive universelle CLI + Raylib (`.tar.gz`)** | `x86_64` | [Télécharger le .tar.gz]
-(https://github.com/BINOKUB-GAME/RAPTOR/releases/download/v2.0/raptor-v2.0.0-linux-x86_64.tar.gz) |
-
-#### Installation rapide via le paquet .deb :
-```bash
-sudo dpkg -i raptor_2.0.0_amd64.deb
-sudo apt-get install -f   # Si des dépendances runtime X11 manquent
-
-Exécution directe depuis l'archive .tar.gz :
-
-tar -xzf raptor-v2.0-linux-x86_64.tar.gz
-cd raptor-v2.0
-sudo ./rap netop   # Lancer immédiatement la suite CLI 0-heap
+└── CMakeLists.txt               # Recette de construction et d'installation CMake
+```
 
 ---
 
-### Vérification de l'intégrité (Pratique recommandée en cybersécurité)
+## 🛠️ Compilation & Installation Système
 
-Avant de téléverser vos fichiers, générez leurs sommes de contrôle dans votre terminal sous Debian :
+### Prérequis Système
+* **Compilateur :** GCC ou Clang (support C99 et POSIX requis).
+* **Système de construction :** CMake 3.16 ou supérieur.
+* **Bibliothèques :** `pthread`, `libm`, `libdl`, `curl`.
+* **Pour la station graphique (optionnel) :** Bibliothèques de développement X11 et OpenGL.
+
+**Sur Debian / Ubuntu / Linux Mint (LMDE) :**
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential cmake libx11-dev libxcursor-dev \
+    libxrandr-dev libxinerama-dev libxi-dev libgl1-mesa-dev curl libnotify-bin
+```
+
+**Sur Fedora / RHEL / AlmaLinux :**
+```bash
+sudo dnf install -y gcc cmake make libX11-devel libXcursor-devel \
+    libXrandr-devel libXinerama-devel libXi-devel mesa-libGL-devel curl libnotify
+```
+
+### Construction et Déploiement Global (`CMake`)
+
+L'installation standardisée déploie automatiquement les exécutables (`raptor`, `rap`, `rapless`) dans `/usr/local/bin/` ainsi que l'intégralité des registres (`mem_whitelist.conf`, `fw_officiel.conf`, `fw_custom.conf`, `table_static.conf`), polices et icônes dans `/usr/local/share/raptor/assets/`. Les outils deviennent ainsi exécutables depuis n'importe quel répertoire du système :
 
 ```bash
+# 1. Cloner le dépôt
+git clone https://github.com/BINOKUB-GAME/RAPTOR.git
+cd RAPTOR
+
+# 2. Configurer et compiler l'ensemble des modules en mode Release
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+
+# 3. Installer les binaires et les ressources système pour tous les utilisateurs
+sudo cmake --install build --prefix /usr/local
+```
+
+---
+
+## 🚀 Guide d'Utilisation Rapide
+
+Une fois installés dans `/usr/local/bin/`, les outils sont directement accessibles depuis n'importe quel terminal ou session SSH de secours :
+
+```bash
+# Lancer la console tactique réseau plein écran (détection reverse shells & signatures)
+sudo rap netop
+
+# Activer la sentinelle anti-ransomware sur un répertoire sensible
+sudo rap sentry /var/www/html /home
+
+# Scanner la mémoire vive pour traquer les injections anonymes (Inode 0)
+sudo rap rx
+
+# Consulter le manuel technique intégré
+rap man
+
+# Lancer la station graphique complète (conserve l'environnement X11 avec -E)
+sudo -E raptor
+```
+
+---
+
+## 🧪 Bancs d'Essai Forensiques
+
+Deux utilitaires inoffensifs permettent de valider la réactivité de RAPTOR sans altérer la stabilité de la machine hôte :
+
+```bash
+# Compiler les bancs de simulation
+gcc -Wall -O2 tools/test_stealth.c -o build/test_stealth
+gcc -Wall -O2 tools/test_preload.c -o build/test_preload
+
+# Test 1 : Validation de l'interception de mutation de page (mprotect rw- -> r-x)
+./build/test_stealth
+
+# Test 2 : Validation de l'interception de détournement de bibliothèque
+LD_PRELOAD=/lib/x86_64-linux-gnu/libm.so.6 ./build/test_preload
+```
+
+---
+
+## 🧭 Feuille de Route : Portage FreeBSD (UNIX Portability)
+
+Le portage de RAPTOR vers les architectures FreeBSD (ciblant les plateformes sécurisées OPNsense, pfSense et serveurs TrueNAS) est en cours de modélisation :
+* **Inspection des Processus :** Remplacement de `/proc` par l'API binaire native `sysctl(3)` (`KERN_PROC_PROC`, `KERN_PROC_VMMAP`, `KERN_PROC_FILEDESC`).
+* **Interception des I/O :** Évaluation des notifications de descripteurs via `kqueue(2)` / `EVFILT_VNODE` et des mécanismes d'audit de sécurité BSM.
+* **Remédiation Réseau :** Raccordement direct à l'interface ioctl `/dev/pf` de Packet Filter (PF) pour alimenter atomiquement des tables d'adresses bannies (`table <raptor_drop> persist`).
+
+Rejoignez les discussions d'ingénierie ouvertes sur notre **[Forum GitHub Discussions](https://github.com/BINOKUB-GAME/RAPTOR/discussions)** pour suivre ou contribuer à ce chantier.
+
+---
+
+## 💬 Communauté & Support
+
+* **Rapports de compatibilité distributions :** [Formulaire 1-Clic](https://github.com/BINOKUB-GAME/RAPTOR/issues/new?template=distro_test.yml)
+* **Hub d'ingénierie & RFC :** [GitHub Discussions](https://github.com/BINOKUB-GAME/RAPTOR/discussions)
+* **Subreddit officiel :** [r/RaptorSecurity](https://www.reddit.com/r/RaptorSecurity/)
+
+---
+
+## 📦 Téléchargements Directs (Prêts à l'emploi)
+
+| Format | Architecture | Lien de téléchargement direct |
+| :--- | :--- | :--- |
+| **Paquet Debian / Ubuntu / Mint (`.deb`)** | `x86_64` (amd64) | [Télécharger le .deb](https://github.com/BINOKUB-GAME/RAPTOR/releases/download/v2.0/raptor-v2.0.0-Linux-x86_64.deb) |
+| **Archive universelle CLI + Raylib (`.tar.gz`)** | `x86_64` | [Télécharger le .tar.gz](https://github.com/BINOKUB-GAME/RAPTOR/releases/download/v2.0/raptor-v2.0.0-linux-x86_64.tar.gz) |
+
+### Installation rapide via le paquet `.deb` :
+```bash
+sudo dpkg -i raptor_2.0.0_amd64.deb
+sudo apt-get install -f   # Si des dépendances runtime X11 manquent
+```
+
+### Exécution directe depuis l'archive `.tar.gz` :
+```bash
+tar -xzf raptor-v2.0-linux-x86_64.tar.gz
+cd raptor-v2.0
+sudo ./rap netop   # Lancer immédiatement la suite CLI 0-heap
+```
+
+### Vérification de l'intégrité (Pratique recommandée en cybersécurité)
+Avant d'installer les paquets téléchargés, vérifiez leurs empreintes SHA-256 dans votre terminal :
+```bash
 sha256sum raptor_2.0.0_amd64.deb raptor-v2.0-linux-x86_64.tar.gz
+```
 
-📄 Licence & Philosophie
-RAPTOR est distribué sous licence open-source. Il garantit une indépendance totale : aucune télémétrie distante, fonctionnement hors-ligne garanti et déconnexion stricte vis-à-vis des infrastructures cloud tierces.
+---
 
+## 📄 Licence & Philosophie
 
+RAPTOR est distribué sous licence libre **GPLv3**. Il garantit une indépendance totale : aucune télémétrie distante, fonctionnement hors-ligne garanti et déconnexion stricte vis-à-vis des infrastructures cloud tierces.
