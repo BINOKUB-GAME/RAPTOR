@@ -85,3 +85,5 @@ tools/export_handbook_pdf.sh
 # Distribution web RAP-EDIT
 !docs/rap-editor/bin/
 !docs/rap-editor/bin/*
+build-deb/
+release-v2.0/
