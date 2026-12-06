@@ -1,6 +1,6 @@
 # ==============================================================================
 # NOM DU SCRIPT   : CMakeLists.txt
-# RÉVISION        : Rev 1.15 (2026-12-05)
+# RÉVISION        : Rev 1.16 (2026-12-05)
 # PROJET          : RAPTOR v2.0 (Système d'Audit Défensif & Traque Mémoire)
 # RESPONSABILITÉ  : Configuration générale du système de construction CMake.
 #                   - Cible C99 avec extensions GNU (Linux/POSIX) et standard Windows.
@@ -11,14 +11,19 @@
 #                   - Intégration modulaire des greffons de remédiation réseau.
 #                   - Déploiement système complet des binaires et des ressources
 #                     (assets/rules, fonts, icons, logo) dans le préfixe cible.
+#                   - Génération automatisée du paquet Debian (.deb) via CPack.
 #
-# BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.15) :
-#   - Inclusion de GNUInstallDirs pour normaliser les chemins système.
-#   - Exposition de la macro RAPTOR_SHARE_DIR ("${CMAKE_INSTALL_FULL_DATADIR}/raptor")
-#     aux cibles raptor, rap et rapless pour la résolution globale des ressources.
-#   - Ajout de la directive install(DIRECTORY assets ...) dans la section 8.4 afin
-#     de garantir le déploiement automatique de mem_whitelist.conf, fw_officiel.conf,
-#     fw_custom.conf, table_static.conf, des polices et des icônes pour tout utilisateur.
+# BLOC DESCRIPTIF DES NOUVELLES INTÉGRATIONS (Rev 1.16) :
+#   - Ajout de la Section 9 (CPack) pour produire le paquet raptor_2.0.0_amd64.deb
+#     compatible Debian 12/13 (Trixie) et Linux Mint (LMDE).
+#   - Synchronisation de CPACK_PACKAGING_INSTALL_PREFIX avec CMAKE_INSTALL_PREFIX
+#     afin que RAPTOR_SHARE_DIR pointe exactement vers /usr/share/raptor dans le .deb.
+#   - Activation de CPACK_DEBIAN_PACKAGE_SHLIBDEPS pour la détection automatique
+#     des dépendances partagées (libc6, libgl1, libX11) et ajout de curl/libnotify-bin.
+#
+# INTÉGRATIONS PRÉCÉDENTES (Rev 1.15) :
+#   - Inclusion de GNUInstallDirs et exposition de RAPTOR_SHARE_DIR.
+#   - Ajout de install(DIRECTORY assets ...) dans la section 8.4.
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.16...3.30)
@@ -284,7 +289,7 @@ if(UNIX)
         rt
     )
 
-    # 8.4. Règles d'installation standardisées (/usr/local/bin et /usr/local/share/raptor)
+    # 8.4. Règles d'installation standardisées
     install(TARGETS raptor rap rapless
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
         OPTIONAL
@@ -295,4 +300,29 @@ if(UNIX)
         FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ
         DIRECTORY_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
     )
+endif()
+
+# ------------------------------------------------------------------------------
+# 9. EMPAQUETAGE SYSTÈME DEBIAN (.DEB) VIA CPACK
+# ------------------------------------------------------------------------------
+if(UNIX AND NOT APPLE)
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_PACKAGE_NAME "raptor")
+    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+    set(CPACK_PACKAGE_VENDOR "BINOKUB-GAME")
+    set(CPACK_PACKAGE_CONTACT "BINOKUB-GAME <https://github.com/BINOKUB-GAME/RAPTOR>")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "RAPTOR v2.0 // Disjoncteur Système & Traque Mémoire (CLI + GUI)")
+    set(CPACK_PACKAGE_DESCRIPTION "Suite défensive d'urgence et d'investigation mémoire en C99 strict (0-heap CLI rap/rapless + station visuelle Raylib raptor).")
+
+    set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+    set(CPACK_PACKAGE_FILE_NAME "raptor_${PROJECT_VERSION}_amd64")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "admin")
+    set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/BINOKUB-GAME/RAPTOR")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "curl, libnotify-bin")
+    set(CPACK_STRIP_FILES ON)
+
+    include(CPack)
 endif()
